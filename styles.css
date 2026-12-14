@@ -73,7 +73,7 @@ button{font-family:inherit}
 .li-end{text-align:left;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .li-end .amt{display:flex;align-items:baseline;gap:3px}
 .li-end b{font-size:15.5px}
-.li-end .egp{margin-top:-3px}
+.li-end .egp{font-size:12px}
 a.li:active{background:#F6FAF8}
 
 /* chips */

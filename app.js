@@ -519,7 +519,9 @@
     var bytes = 0;
     try { for (var k in localStorage) { if (Object.prototype.hasOwnProperty.call(localStorage, k)) bytes += (localStorage[k].length + k.length) * 2; } } catch (e) { }
     var quota = 5 * 1024 * 1024;
-    return { kb: Math.round(bytes / 1024), pct: Math.min(100, Math.round(bytes / quota * 100)) };
+    var pct = Math.min(100, Math.round(bytes / quota * 100));
+    if (bytes > 0 && pct < 1) pct = 1;
+    return { kb: Math.round(bytes / 1024), pct: pct };
   }
   function moreView() {
     var st = S.settings, si = storageInfo();
