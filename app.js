@@ -58,7 +58,7 @@
   /* ---------- state ---------- */
   var KEY = 'bebo_v1', DKEY = 'bebo_draft_v1';
   var ui = { search: '', dataTab: 'items' };
-  function defaults() { return { items: [], customers: [], invoices: [], settings: { bizName: 'بيبو للخامات', bizPhone: '01142608041', bizAddr: 'المرج - القاهرة', nextNo: 1, lastBackup: '' } }; }
+  function defaults() { return { items: [], customers: [], invoices: [], settings: { bizName: 'بيبو للخامات', bizPhone: '01142608041', bizAddr: 'المرج - القاهرة', nextNo: 1, lastBackup: '', sound: true } }; }
   function load() {
     try {
       var raw = localStorage.getItem(KEY), base = defaults();
@@ -85,7 +85,26 @@
     return { sub: sub, disc: disc, ship: ship, total: total, paid: paid, rem: r2(total - paid) };
   }
 
-  window.Bebo = { fmt: fmt, r2: r2, esc: esc, dmy: dmy, todayStr: todayStr, invTotals: invTotals, tafqeet: tafqeet };
+  /* ---------- phones ---------- */
+  function normPhone(v) {
+    var raw = String(v == null ? '' : v).trim();
+    if (!raw) return '';
+    var d = raw.replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '20' + d.slice(1);
+    else if (d.length === 10 && d.charAt(0) === '1') d = '20' + d;
+    if (d.indexOf('20') === 0 && d.length >= 11 && d.length <= 12) return '+' + d;
+    if (d.length >= 11) return '+' + d;
+    return d;
+  }
+  function showPhone(v) {
+    var p = String(v == null ? '' : v);
+    if (p.indexOf('+20') === 0) return '0' + p.slice(3);
+    return p;
+  }
+
+  window.Bebo = { fmt: fmt, r2: r2, esc: esc, dmy: dmy, todayStr: todayStr, invTotals: invTotals, tafqeet: tafqeet, normPhone: normPhone, showPhone: showPhone };
 
 
   /* ---------- icons ---------- */
@@ -95,7 +114,9 @@
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
-    wa: '<path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.2-.3.1-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.8 1.6.6 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2z"/>'
+    wa: '<path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.2-.3.1-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.8 1.6.6 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2z"/>',
+    sheet: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
   };
   function ic(name, size, fill) {
     var p = ICONS[name] || '';
@@ -111,8 +132,22 @@
     toastT = setTimeout(function () { el.classList.remove('show'); el.hidden = true; }, 2400);
   }
 
+  /* ---------- sound ---------- */
+  function playSfx() {
+    if (S.settings && S.settings.sound === false) return;
+    var a = document.getElementById('sfx');
+    if (!a) return;
+    try {
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { });
+    } catch (e) { }
+  }
+
   /* ---------- sheet ---------- */
   function openSheet(html) {
+    var tst = $('#toast');
+    if (tst) { tst.classList.remove('show'); tst.hidden = true; }
     var w = $('#sheetWrap');
     w.hidden = false;
     w.innerHTML = '<div class="sheet-bg"></div><div class="sheet">' + html + '</div>';
@@ -124,11 +159,11 @@
     var w = $('#sheetWrap'); if (!w) return;
     w.classList.remove('open'); w.hidden = true; w.innerHTML = '';
   }
-  function confirmSheet(text, onYes) {
+  function confirmSheet(text, onYes, onCancel) {
     openSheet('<div class="sheet-h">' + esc(text) + '</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn danger" id="cfYes">أيوة</button></div>');
     $('#cfYes').onclick = function () { closeSheet(); onYes(); };
-    $('[data-cancel]').onclick = closeSheet;
+    $('[data-cancel]').onclick = function () { closeSheet(); if (onCancel) onCancel(); };
   }
 
   /* ---------- draft ---------- */
@@ -176,6 +211,7 @@
     else if (route.name === 'data') { v.innerHTML = dataView(); wireData(); }
     else if (route.name === 'more') { v.innerHTML = moreView(); wireMore(); }
     else { v.innerHTML = invoicesView(); wireInvoices(); }
+    v.classList.toggle('has-bar', INV_STYLE === 'b' && route.name === 'invoice');
     $('#barTitle').textContent = TITLES[route.name] || 'بيبو';
     setTabs();
     window.scrollTo(0, 0);
@@ -257,7 +293,7 @@
       '<div class="card">' +
       '<div class="card-h"><span class="t">العميل</span><button class="btn sm ghost" id="addCust">+ عميل جديد</button></div>' +
       '<select class="inp" id="fCust">' + custOpts + '</select>' +
-      ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone, d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
+      ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone ? showPhone(d.cPhone) : '', d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
       '</div>' +
 
       '<div class="card">' +
@@ -288,6 +324,7 @@
       '<button class="btn wide" id="saveBtn">حفظ الفاتورة</button>' +
       '<button class="btn ghost wide" id="savePdfBtn">حفظ واعمل PDF</button>' +
       '<button class="btn link" id="clearBtn">مسح الفاتورة والبدء من جديد</button>' +
+      (d.id ? '<button class="btn link danger wide" id="delInvBtn">حذف الفاتورة</button>' : '') +
       '</div>';
   }
 
@@ -330,6 +367,14 @@
 
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
     $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
+    var dl = $('#delInvBtn');
+    if (dl) dl.addEventListener('click', function () {
+      var id = draft.id;
+      confirmSheet('تحذف الفاتورة رقم ' + draft.no + '؟', function () {
+        S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
+        save(); clearDraft(); toast('اتحذفت'); location.hash = '#/invoices';
+      }, function () { render(); });
+    });
     $('#clearBtn').addEventListener('click', function () {
       confirmSheet('تمسح الفاتورة اللي بتكتبها وتبدأ من جديد؟', function () { clearDraft(); render(); toast('مسحناها'); });
     });
@@ -356,60 +401,101 @@
     if (ex) Object.assign(ex, inv); else S.invoices.push(inv);
     if (inv.no >= (S.settings.nextNo || 1)) S.settings.nextNo = inv.no + 1;
     save(); clearDraft();
+    playSfx();
     toast('اتحفظت ✓');
     location.hash = '#/invoice/' + inv.id;
     if (goPdf) setTimeout(function () { doPdf(inv.id); }, 400);
   }
 
   /* ---------- single invoice ---------- */
+  var INV_STYLE = (function () {
+    var m = /[?&]style=([ab])/.exec(location.search || '');
+    return m ? m[1] : 'a';
+  })();
+
+  function statusChip(t) {
+    return t.rem <= 0 ? '<span class="chip ok">مدفوعة</span>'
+      : (t.paid > 0 ? '<span class="chip part">متبقي ' + fmt(t.rem) + '</span>' : '<span class="chip no">غير مدفوعة</span>');
+  }
+
+  function custBlock(inv, cls) {
+    var ph = waPhone(inv.cPhone);
+    return '<div class="' + cls + '">' +
+      '<div class="cb-name">' + esc(inv.cName || 'بدون عميل') + '</div>' +
+      '<div class="cb-meta">' +
+      (inv.cPhone ? '<span class="cb-ph num">' + esc(showPhone(inv.cPhone)) + '</span>' : '') +
+      (inv.cArea ? '<span class="cb-area">' + esc(inv.cArea) + '</span>' : '') +
+      (ph ? '<a class="wa-chip" href="https://wa.me/' + ph + '" target="_blank" rel="noopener" aria-label="واتساب العميل">' + ic('wa', 15, true) + '</a>' : '') +
+      '</div></div>';
+  }
+
+  function itemsRows(inv, cls) {
+    return (inv.lines || []).map(function (l) {
+      return '<div class="' + cls + '">' +
+        '<div class="ir-n"><b>' + esc(l.name) + '</b><span>' + esc(l.unit || '') + (l.unit ? ' · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
+        '<div class="ir-v num">' + fmt(r2(r2(l.qty) * r2(l.price))) + '</div></div>';
+    }).join('');
+  }
+
+  function totalsRows(t, cls) {
+    return '<div class="' + cls + '">' +
+      '<div class="tr"><span>الإجمالي الفرعي</span><b class="num">' + fmt(t.sub) + '</b></div>' +
+      (t.disc ? '<div class="tr"><span>الخصم</span><b class="num">&minus; ' + fmt(t.disc) + '</b></div>' : '') +
+      (t.ship ? '<div class="tr"><span>الشحن</span><b class="num">' + fmt(t.ship) + '</b></div>' : '') +
+      '<div class="tr grand"><span>الإجمالي</span><b class="num">' + fmt(t.total) + ' <em>ج.م</em></b></div>' +
+      '<div class="tr"><span>المدفوع</span><b class="num">' + fmt(t.paid) + '</b></div>' +
+      '<div class="tr' + (t.rem > 0 ? ' rem' : '') + '"><span>المتبقي</span><b class="num">' + fmt(t.rem) + '</b></div>' +
+      '</div>';
+  }
+
+  function invoiceViewA(inv) {
+    var t = invTotals(inv);
+    return '' +
+      '<div class="inv-doc">' +
+      '<div class="doc-head"><div><div class="doc-t">فاتورة رقم ' + inv.no + '</div><div class="doc-d">' + dmy(inv.date) + '</div></div>' + statusChip(t) + '</div>' +
+      '<div class="doc-body">' +
+      custBlock(inv, 'doc-cust') +
+      '<div class="doc-sec">الأصناف<em>' + (inv.lines || []).length + '</em></div>' +
+      '<div class="doc-items">' + itemsRows(inv, 'doc-row') + '</div>' +
+      totalsRows(t, 'doc-tr-wrap') +
+      (inv.note ? '<div class="doc-note"><span>ملاحظات</span>' + esc(inv.note) + '</div>' : '') +
+      '</div></div>' +
+      '<div class="actions">' +
+      '<button class="btn wa wide" id="waBtn">ابعت الفاتورة على واتساب</button>' +
+      '<button class="btn ghost wide" id="pdfBtn">تنزيل PDF</button>' +
+      '<a class="btn link" href="#/edit/' + inv.id + '">تعديل الفاتورة</a>' +
+      '</div>';
+  }
+
+  function invoiceViewB(inv) {
+    var t = invTotals(inv);
+    return '' +
+      '<div class="b-sum">' +
+      '<div class="b-top"><div><div class="b-no">فاتورة رقم ' + inv.no + '</div><div class="b-d">' + dmy(inv.date) + ' · ' + (inv.lines || []).length + ' صنف</div></div>' +
+      '<a class="icon-btn b-edit" href="#/edit/' + inv.id + '" aria-label="تعديل">' + ic('edit') + '</a></div>' +
+      '<div class="b-amt"><span class="num">' + fmt(t.total) + '</span><em>ج.م</em></div>' +
+      '<div class="b-chips">' + statusChip(t) + '<span class="chip soft">المدفوع ' + fmt(t.paid) + '</span></div>' +
+      '<div class="b-acts">' +
+      '<button class="b-act wa" id="waBtn">' + ic('wa', 16, true) + '<span>ابعت واتساب</span></button>' +
+      '<button class="b-act pdf" id="pdfBtn">PDF</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="card">' + custBlock(inv, 'cb') + '</div>' +
+      '<div class="card"><div class="card-h"><span class="t">الأصناف</span><span class="tiny muted">' + (inv.lines || []).length + '</span></div>' + itemsRows(inv, 'b-row') + '</div>' +
+      '<div class="card b-tot">' + totalsRows(t, 'doc-tr-wrap') + '</div>' +
+      (inv.note ? '<div class="card"><div class="tiny muted">ملاحظات</div><div>' + esc(inv.note) + '</div></div>' : '');
+  }
+
   function invoiceView(id) {
     var inv = findInv(id);
     if (!inv) return '<div class="empty"><div class="empty-t">الفاتورة مش موجودة</div><a class="btn" href="#/invoices">رجوع</a></div>';
-    var t = invTotals(inv);
-    var st = t.rem <= 0 ? '<span class="chip ok">مدفوعة</span>' : (t.paid > 0 ? '<span class="chip part">متبقي ' + fmt(t.rem) + '</span>' : '<span class="chip no">غير مدفوعة</span>');
-    var rows = (inv.lines || []).map(function (l, i) {
-      return '<div class="inv-row"><span class="idx">' + (i + 1) + '</span>' +
-        '<div class="inv-nm"><b>' + esc(l.name) + '</b><span class="tiny muted">' + esc(l.unit || '') + (l.unit ? ' · ' : '') + fmt(l.qty) + ' × ' + fmt(l.price) + '</span></div>' +
-        '<b class="num">' + fmt(r2(r2(l.qty) * r2(l.price))) + '</b></div>';
-    }).join('');
-    var wa = inv.cPhone ? '<a class="btn wa" href="https://wa.me/' + waPhone(inv.cPhone) + '" target="_blank" rel="noopener">واتساب العميل</a>' : '';
-    return '' +
-      '<div class="card">' +
-      '<div class="inv-top"><div><div class="inv-no">فاتورة #' + inv.no + '</div><div class="tiny muted">' + dmy(inv.date) + '</div></div>' + st + '</div>' +
-      '<div class="divider"></div>' +
-      '<div class="cust-name">' + esc(inv.cName || 'بدون عميل') + '</div>' +
-      (inv.cPhone || inv.cArea ? '<div class="tiny muted">' + esc(inv.cPhone || '') + (inv.cArea ? ' · ' + esc(inv.cArea) : '') + '</div>' : '') +
-      '</div>' +
-
-      '<div class="card"><div class="card-h"><span class="t">الأصناف</span><span class="tiny muted">' + (inv.lines || []).length + '</span></div>' + rows + '</div>' +
-
-      '<div class="card money">' +
-      '<div class="trow"><span>الإجمالي الفرعي</span><b class="num">' + fmt(t.sub) + '</b></div>' +
-      (t.disc ? '<div class="trow"><span>الخصم</span><b class="num">' + fmt(t.disc) + '</b></div>' : '') +
-      (t.ship ? '<div class="trow"><span>الشحن</span><b class="num">' + fmt(t.ship) + '</b></div>' : '') +
-      '<div class="trow big"><span>الإجمالي</span><b class="num">' + fmt(t.total) + '</b></div>' +
-      '<div class="trow"><span>المدفوع</span><b class="num">' + fmt(t.paid) + '</b></div>' +
-      '<div class="trow"><span>المتبقي</span><b class="num ' + (t.rem > 0 ? 'red' : '') + '">' + fmt(t.rem) + '</b></div>' +
-      '</div>' +
-      (inv.note ? '<div class="card"><div class="tiny muted">ملاحظات</div><div>' + esc(inv.note) + '</div></div>' : '') +
-
-      '<div class="actions">' +
-      '<button class="btn wide" id="pdfBtn">PDF الفاتورة</button>' +
-      '<button class="btn wa wide" id="waBtn">ابعت على واتساب</button>' +
-      wa +
-      '<div class="two"><a class="btn ghost" href="#/edit/' + inv.id + '">تعديل</a><button class="btn ghost danger" id="delBtn">حذف</button></div>' +
-      '</div>';
+    return INV_STYLE === 'b' ? invoiceViewB(inv) : invoiceViewA(inv);
   }
+
   function wireInvoice() {
     var id = route.id;
     var p = $('#pdfBtn'); if (p) p.onclick = function () { doPdf(id); };
     var w = $('#waBtn'); if (w) w.onclick = function () { doWa(id); };
-    var del = $('#delBtn'); if (del) del.onclick = function () {
-      confirmSheet('تحذف الفاتورة رقم ' + findInv(id).no + '؟', function () {
-        S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
-        save(); toast('اتحذفت'); location.hash = '#/invoices';
-      });
-    };
   }
 
   /* ---------- data (items + customers) ---------- */
@@ -421,22 +507,25 @@
         return '<div class="li"><div class="li-main"><div class="li-t">' + esc(x.name) + '</div>' +
           '<div class="li-s">' + esc(x.unit || '') + (x.cost ? ' · تكلفة ' + fmt(x.cost) : '') + '</div></div>' +
           '<div class="li-end"><div class="amt"><b class="num">' + fmt(x.sale) + '</b><span class="egp">ج.م</span></div></div>' +
-          '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button>' +
-          '<button class="icon-btn sm" data-del-item="' + x.id + '">' + ic('trash') + '</button></div>';
+          '<button class="icon-btn sm" data-edit-item="' + x.id + '">' + ic('edit') + '</button></div>';
       }).join('') + '</div>'
         : '<div class="empty"><div class="empty-ic">' + ic('box', 52) + '</div><div class="empty-t">لسه مفيش أصناف</div><div class="empty-s">زوّد أصنافك وأسعارها مرة واحدة وهتظهر في كل فاتورة</div></div>';
       body += '<button class="btn wide" id="addItem">+ صنف جديد</button>';
     } else {
       var cs = S.customers.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
-      body = cs.length ? '<div class="card list">' + cs.map(function (c) {
+      var impBar = '<div class="imp-bar">' +
+        '<button class="btn ghost imp" id="impXls">' + ic('sheet', 18) + '<span>استيراد من Excel</span></button>' +
+        '<button class="btn ghost imp" id="impContacts">' + ic('person', 18) + '<span>من جهات الاتصال</span></button>' +
+        '<input type="file" id="impXlsFile" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>' +
+        '</div>';
+      body = impBar + (cs.length ? '<div class="card list">' + cs.map(function (c) {
         var ph = waPhone(c.phone);
         return '<div class="li"><div class="li-main"><div class="li-t">' + esc(c.name) + '</div>' +
-          '<div class="li-s">' + esc(c.phone || 'بدون تليفون') + (c.area ? ' · ' + esc(c.area) : '') + '</div></div>' +
+          '<div class="li-s">' + esc(c.phone ? showPhone(c.phone) : 'بدون تليفون') + (c.area ? ' · ' + esc(c.area) : '') + '</div></div>' +
           (ph ? '<a class="icon-btn sm" href="https://wa.me/' + ph + '" target="_blank" rel="noopener">' + ic('wa', 18, true) + '</a>' : '') +
-          '<button class="icon-btn sm" data-edit-cust="' + c.id + '">' + ic('edit') + '</button>' +
-          '<button class="icon-btn sm" data-del-cust="' + c.id + '">' + ic('trash') + '</button></div>';
+          '<button class="icon-btn sm" data-edit-cust="' + c.id + '">' + ic('edit') + '</button></div>';
       }).join('') + '</div>'
-        : '<div class="empty"><div class="empty-ic">' + ic('person', 52) + '</div><div class="empty-t">لسه مفيش عملاء</div><div class="empty-s">زوّد عملاءك مرة واحدة وبعدها اختارهم في الفاتورة</div></div>';
+        : '<div class="empty"><div class="empty-ic">' + ic('person', 52) + '</div><div class="empty-t">لسه مفيش عملاء</div><div class="empty-s">زوّد عملاءك مرة واحدة، أو استوردهم كلهم من ملف أو من جهات الاتصال</div></div>');
       body += '<button class="btn wide" id="addCust2">+ عميل جديد</button>';
     }
     return '<div class="seg">' +
@@ -448,24 +537,14 @@
     $$('[data-tab]').forEach(function (b) { b.onclick = function () { ui.dataTab = b.getAttribute('data-tab'); render(); }; });
     var ai = $('#addItem'); if (ai) ai.onclick = function () { itemSheet(''); };
     var ac = $('#addCust2'); if (ac) ac.onclick = function () { customerSheet(''); };
+    var ix = $('#impXls'); if (ix) ix.onclick = function () { $('#impXlsFile').click(); };
+    var ixf = $('#impXlsFile'); if (ixf) ixf.onchange = function () {
+      var f = this.files && this.files[0]; this.value = '';
+      if (f && window.BeboImport) window.BeboImport.fromFile(f);
+    };
+    var ict = $('#impContacts'); if (ict) ict.onclick = function () { if (window.BeboImport) window.BeboImport.fromContacts(); };
     $$('[data-edit-item]').forEach(function (b) { b.onclick = function () { itemSheet(b.getAttribute('data-edit-item')); }; });
     $$('[data-edit-cust]').forEach(function (b) { b.onclick = function () { customerSheet(b.getAttribute('data-edit-cust')); }; });
-    $$('[data-del-item]').forEach(function (b) {
-      b.onclick = function () {
-        var it = findItem(b.getAttribute('data-del-item'));
-        confirmSheet('تحذف الصنف «' + it.name + '»؟', function () {
-          S.items = S.items.filter(function (x) { return x.id !== it.id; }); save(); render(); toast('اتحذف');
-        });
-      };
-    });
-    $$('[data-del-cust]').forEach(function (b) {
-      b.onclick = function () {
-        var c = findCust(b.getAttribute('data-del-cust'));
-        confirmSheet('تحذف العميل «' + c.name + '»؟ الفواتير القديمة مش هتتأثر.', function () {
-          S.customers = S.customers.filter(function (x) { return x.id !== c.id; }); save(); render(); toast('اتحذف');
-        });
-      };
-    });
   }
 
   /* ---------- sheets: item / customer ---------- */
@@ -480,7 +559,15 @@
       '<label class="fld"><span>سعر البيع</span><input class="inp num" id="fSale" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.sale) + '"></label>' +
       '<label class="fld"><span>سعر التكلفة</span><input class="inp num" id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.cost) + '" placeholder="اختياري"></label>' +
       '</div>' +
-      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="fSave">حفظ</button></div>');
+      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="fSave">حفظ</button></div>' +
+      (id ? '<button class="btn link danger wide" id="fDel">حذف الصنف</button>' : ''));
+    if (id) $('#fDel').onclick = function () {
+      var nm = $('#fName').value.trim() || it.name;
+      confirmSheet('تحذف الصنف «' + nm + '»؟', function () {
+        S.items = S.items.filter(function (x) { return x.id !== id; });
+        save(); render(); toast('اتحذف');
+      }, function () { itemSheet(id); });
+    };
     $('#fSave').onclick = function () {
       var name = $('#fName').value.trim();
       if (!name) { toast('اكتب اسم الصنف'); return; }
@@ -496,14 +583,22 @@
     if (!c) return;
     openSheet('<div class="sheet-h">' + (id ? 'تعديل عميل' : 'عميل جديد') + '</div>' +
       '<label class="fld"><span>الاسم</span><input class="inp" id="cName" value="' + esc(c.name) + '" placeholder="شركة النور للبوليستر"></label>' +
-      '<label class="fld"><span>التليفون</span><input class="inp num" id="cPhone" type="tel" inputmode="tel" value="' + esc(c.phone) + '" placeholder="01xxxxxxxxx"></label>' +
+      '<label class="fld"><span>التليفون</span><input class="inp num" id="cPhone" type="tel" inputmode="tel" value="' + esc(showPhone(c.phone)) + '" placeholder="01xxxxxxxxx"></label>' +
       '<label class="fld"><span>المنطقة</span><input class="inp" id="cArea" value="' + esc(c.area) + '" placeholder="المرج - القاهرة"></label>' +
       '<label class="fld"><span>ملاحظات</span><input class="inp" id="cNote" value="' + esc(c.note) + '" placeholder="اختياري"></label>' +
-      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="cSave">حفظ</button></div>');
+      '<div class="sheet-actions"><button class="btn ghost" data-cancel>إلغاء</button><button class="btn" id="cSave">حفظ</button></div>' +
+      (id ? '<button class="btn link danger wide" id="cDel">حذف العميل</button>' : ''));
+    if (id) $('#cDel').onclick = function () {
+      var nm = $('#cName').value.trim() || c.name;
+      confirmSheet('تحذف العميل «' + nm + '»؟ الفواتير القديمة مش هتتأثر.', function () {
+        S.customers = S.customers.filter(function (x) { return x.id !== id; });
+        save(); render(); toast('اتحذف');
+      }, function () { customerSheet(id, pickAfter); });
+    };
     $('#cSave').onclick = function () {
       var name = $('#cName').value.trim();
       if (!name) { toast('اكتب اسم العميل'); return; }
-      var obj = { name: name, phone: $('#cPhone').value.trim(), area: $('#cArea').value.trim(), note: $('#cNote').value.trim() };
+      var obj = { name: name, phone: normPhone($('#cPhone').value), area: $('#cArea').value.trim(), note: $('#cNote').value.trim() };
       var saved;
       if (id) { saved = findCust(id); Object.assign(saved, obj); }
       else { saved = Object.assign({ id: uid() }, obj); S.customers.push(saved); }
@@ -536,6 +631,11 @@
       '</div>' +
 
       '<div class="card">' +
+      '<div class="between"><div><div class="t">صوت التأكيد</div><div class="tiny muted">نغمة قصيرة لما تحفظ فاتورة أو تبعت على واتساب</div></div>' +
+      '<label class="sw"><input type="checkbox" id="sndTgl"' + (st.sound !== false ? ' checked' : '') + '><span></span></label></div>' +
+      '</div>' +
+
+      '<div class="card">' +
       '<div class="card-h"><span class="t">نسخة احتياطية</span></div>' +
       '<div class="tiny muted" style="margin-bottom:10px">البيانات محفوظة على تليفونك بس. اعمل نسخة كل شهر واسحبها على واتساب أو الملفات.</div>' +
       '<div class="two"><button class="btn ghost" id="expBtn">تصدير نسخة</button><button class="btn ghost" id="impBtn">استيراد نسخة</button></div>' +
@@ -561,6 +661,11 @@
       S.settings.bizPhone = $('#sPhone').value.trim();
       S.settings.bizAddr = $('#sAddr').value.trim();
       save(); toast('اتحفظ ✓');
+    };
+    var snd = $('#sndTgl');
+    if (snd) snd.onchange = function () {
+      S.settings.sound = this.checked; save();
+      if (this.checked) playSfx();
     };
     $('#expBtn').onclick = exportBackup;
     $('#impBtn').onclick = function () { $('#impFile').click(); };
@@ -641,14 +746,17 @@
       try { file = new File([r.blob], r.name, { type: 'application/pdf' }); } catch (e) { }
       var fallback = function () {
         download(r.blob, r.name);
+        playSfx();
         var ph = waPhone(inv.cPhone);
         setTimeout(function () { window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(msg), '_blank'); }, 700);
       };
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: r.name, text: msg }).catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          fallback();
-        });
+        navigator.share({ files: [file], title: r.name, text: msg })
+          .then(function () { playSfx(); })
+          .catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            fallback();
+          });
       } else fallback();
     }).catch(function (e) { console.error(e); toast('مش عارف أعمل PDF — جرب تاني'); });
   }
@@ -695,6 +803,10 @@
     });
   }
 
+  window.BeboApp = {
+    openSheet: openSheet, closeSheet: closeSheet, toast: toast, save: save, render: render,
+    state: function () { return S; }, uid: uid, findCust: findCust
+  };
   window.__bebotoast = toast;
 
   /* ---------- init ---------- */

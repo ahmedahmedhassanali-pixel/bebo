@@ -1,10 +1,10 @@
 /* بيبو — service worker */
-const CACHE = 'bebo-v1';
-const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'pdf.js', 'manifest.webmanifest',
+const CACHE = 'bebo-v2';
+const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'import.js', 'pdf.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/cairo-400-ar.woff2', 'fonts/cairo-400-lat.woff2', 'fonts/cairo-600-ar.woff2', 'fonts/cairo-600-lat.woff2',
-  'fonts/cairo-700-ar.woff2', 'fonts/cairo-700-lat.woff2', 'fonts/cairo-800-ar.woff2', 'fonts/cairo-800-lat.woff2'];
-const HEAVY = ['libs/jspdf.umd.min.js', 'libs/html2canvas.min.js'];
+  'fonts/cairo-700-ar.woff2', 'fonts/cairo-700-lat.woff2', 'fonts/cairo-800-ar.woff2', 'fonts/cairo-800-lat.woff2', 'sfx/confirm.mp3'];
+const HEAVY = ['libs/jspdf.umd.min.js', 'libs/html2canvas.min.js', 'libs/xlsx.full.min.js'];
 
 const OFFLINE_HTML = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">'
   + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>بيبو</title>'
