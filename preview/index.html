@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيبو — الفواتير</title>
+<meta name="theme-color" content="#14304F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="بيبو">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="build" content="v2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script>
+/* التسجيل فورًا عشان الكاش يتعمل حتى لو التحميل اتقطع */
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  var BUILD = (document.querySelector('meta[name="build"]') || {}).content || 'v1';
+  var hadCtrl = !!navigator.serviceWorker.controller;
+  var RK = 'bebo.reloadedFor';
+  var once = function (b) { if (sessionStorage.getItem(RK) === b) return false; sessionStorage.setItem(RK, b); return true; };
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadCtrl || !once(BUILD)) return;
+    setTimeout(function () { location.replace(location.pathname + '?u=' + Date.now()); }, 400);
+  });
+  navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+    reg.update().catch(function () {});
+    setInterval(function () { reg.update().catch(function () {}); }, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+  }).catch(function () {});
+  var hardRefresh = function () {
+    return caches.keys()
+      .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+      .then(function () { return navigator.serviceWorker.getRegistrations(); })
+      .then(function (rs) { return Promise.all(rs.map(function (r) { r.unregister(); })); })
+      .then(function () { location.replace(location.pathname + '?u=' + Date.now()); });
+  };
+  window.beboCheckUpdate = function (manual) {
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.build && j.build !== BUILD) {
+          if (sessionStorage.getItem(RK) === j.build) return;
+          sessionStorage.setItem(RK, j.build);
+          return hardRefresh();
+        }
+        return navigator.serviceWorker.getRegistrations()
+          .then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })
+          .then(function () { if (manual && window.__bebotoast) window.__bebotoast('أحدث نسخة ✓'); });
+      })
+      .catch(function () { if (manual && window.__bebotoast) window.__bebotoast('محتاج نت عشان أتأكد من التحديث'); });
+  };
+  window.beboCheckUpdate(false);
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="appbar">
+    <div class="appbar-title" id="barTitle">الفواتير</div>
+    <div class="appbar-brand">بيبو</div>
+  </header>
+
+  <main id="view" class="screen"></main>
+
+  <nav class="tabs" id="tabs">
+    <a class="tab" data-r="new" href="#/new">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>فاتورة جديدة</span>
+    </a>
+    <a class="tab" data-r="invoices" href="#/invoices">
+      <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
+      <span>الفواتير</span>
+    </a>
+    <a class="tab" data-r="data" href="#/data">
+      <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/></svg>
+      <span>المدخلات</span>
+    </a>
+    <a class="tab" data-r="more" href="#/more">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>المزيد</span>
+    </a>
+  </nav>
+
+  <div id="sheetWrap" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<audio id="sfx" src="sfx/confirm.mp3" preload="auto"></audio>
+
+<div id="pdfHost" aria-hidden="true"></div>
+
+<script src="libs/jspdf.umd.min.js"></script>
+<script src="libs/html2canvas.min.js"></script>
+<script src="app.js"></script>
+<script src="import.js"></script>
+<script src="pdf.js"></script>
+</body>
+</html>
