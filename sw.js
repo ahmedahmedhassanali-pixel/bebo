@@ -1,5 +1,5 @@
 /* بيبو — service worker */
-const CACHE = 'bebo-v2';
+const CACHE = 'bebo-v3';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'import.js', 'pdf.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/cairo-400-ar.woff2', 'fonts/cairo-400-lat.woff2', 'fonts/cairo-600-ar.woff2', 'fonts/cairo-600-lat.woff2',
@@ -8,9 +8,9 @@ const HEAVY = ['libs/jspdf.umd.min.js', 'libs/html2canvas.min.js', 'libs/xlsx.fu
 
 const OFFLINE_HTML = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">'
   + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>بيبو</title>'
-  + '<body style="font-family:system-ui;background:#EDF1F5;margin:0;display:grid;place-items:center;height:100vh">'
-  + '<div style="text-align:center;padding:24px"><div style="font-size:20px;font-weight:700;color:#136F54">بيبو للخامات</div>'
-  + '<div style="margin-top:10px;color:#4A5568">افتح التطبيق مرة والنت شغال</div></div></body></html>';
+  + '<body style="font-family:system-ui;background:#0F2A44;margin:0;display:grid;place-items:center;height:100vh">'
+  + '<div style="text-align:center;padding:24px"><div style="font-size:20px;font-weight:700;color:#ffffff">بيبو للخامات</div>'
+  + '<div style="margin-top:10px;color:#C7D6E4">افتح التطبيق مرة والنت شغال</div></div></body></html>';
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

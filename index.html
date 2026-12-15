@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>بيبو — الفواتير</title>
-<meta name="theme-color" content="#14304F">
+<meta name="theme-color" content="#0F2A44">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="بيبو">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="build" content="v2">
+<meta name="build" content="v3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -69,13 +70,9 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
       <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>
       <span>الفواتير</span>
     </a>
-    <a class="tab" data-r="new" href="#/new">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-      <span>فاتورة جديدة</span>
-    </a>
     <a class="tab" data-r="data" href="#/data">
       <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/></svg>
-      <span>المدخلات</span>
+      <span>المخزون</span>
     </a>
     <a class="tab" data-r="more" href="#/more">
       <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
@@ -83,6 +80,9 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     </a>
   </nav>
 
+  <button class="fab" id="fabNew" aria-label="إضافة فاتورة">
+    <span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>إضافة فاتورة</span>
+  </button>
   <div id="sheetWrap" hidden></div>
   <div class="toast" id="toast" hidden></div>
 </div>

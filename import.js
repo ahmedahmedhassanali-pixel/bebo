@@ -105,8 +105,7 @@
       '<div class="pv-s bad"><b>' + res.noPhone + '</b><span>من غير رقم</span></div>' +
       '</div>' +
       (res.add.length ? '<div class="pv-list">' + rows + (res.add.length > 6 ? '<div class="pv-more tiny muted">و' + (res.add.length - 6) + ' كمان…</div>' : '') + '</div>' : '') +
-      (res.add.length ? '<div class="tiny muted center" style="margin:10px 0 4px">المكرر بيتشال لوحده، والرقم بيتحفظ بالكود الدولي <span dir="ltr">+20</span></div>'
-        : '<div class="tiny muted center" style="margin:16px 0">مفيش عميل جديد يتضاف من الملف ده.</div>') +
+      (res.add.length ? '' : '<div class="tiny muted center" style="margin:16px 0">مفيش عميل جديد في الملف.</div>') +
       '<div class="sheet-actions">' +
       '<button class="btn ghost" data-cancel>إلغاء</button>' +
       (res.add.length ? '<button class="btn" id="pvAdd">أضف ' + res.add.length + ' عميل</button>' : '') +
@@ -161,6 +160,21 @@
 
   function fromFile(file) {
     var fname = String(file.name || '').toLowerCase();
+    var isVcf = /\.vcf$/.test(fname) || /vcard|text\/directory/.test(file.type || '');
+    if (isVcf) {
+      var fr0 = new FileReader();
+      fr0.onload = function () {
+        try {
+          var pairs0 = parseVcf(fr0.result);
+          if (!pairs0.length) { A.toast('الملف مش فيه أرقام'); return; }
+          var res0 = prepare(pairs0);
+          if (!res0.add.length) { nothingSheet(res0.dup ? ('كل الأرقام اللي في الملف موجودة قبل كده (' + res0.dup + ').') : 'مفيش أرقام صالحة في الملف.', 'ملف جهات الاتصال'); return; }
+          showPreview(res0, 'ملف جهات الاتصال');
+        } catch (e) { A.toast('مقدرتش أقرا الملف'); }
+      };
+      fr0.readAsText(file, 'utf-8');
+      return;
+    }
     var isCsv = /\.csv$/.test(fname) || /text\/csv/.test(file.type || '');
     if (isCsv) {
       readTextSmart(file, function (txt) {
@@ -192,38 +206,122 @@
     }).catch(function () { A.toast('مش عارف أحمّل قارئ Excel — جرّب CSV'); });
   }
 
+
+  /* ---------- vCard (.vcf) ---------- */
+  function qpDecode(v) {
+    var out = '', i = 0;
+    v = String(v).replace(/=\r?\n/g, '');
+    while (i < v.length) {
+      var ch = v[i];
+      if (ch === '=' && /^[0-9A-Fa-f]{2}$/.test(v.substr(i + 1, 2))) {
+        out += String.fromCharCode(parseInt(v.substr(i + 1, 2), 16));
+        i += 3;
+      } else { out += ch; i++; }
+    }
+    try { return decodeURIComponent(escape(out)); } catch (e) { return out; }
+  }
+  function parseVcf(text) {
+    var raw = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    var lines = raw.split('\n'), unfolded = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (/^[ \t]/.test(lines[i]) && unfolded.length) unfolded[unfolded.length - 1] += lines[i].slice(1);
+      else unfolded.push(lines[i]);
+    }
+    var cards = [], cur = null;
+    unfolded.forEach(function (line) {
+      if (/^BEGIN:VCARD/i.test(line)) { cur = { fn: '', n: '', tels: [] }; return; }
+      if (/^END:VCARD/i.test(line)) { if (cur) cards.push(cur); cur = null; return; }
+      if (!cur) return;
+      var idx = line.indexOf(':');
+      if (idx < 0) return;
+      var head = line.slice(0, idx), val = line.slice(idx + 1);
+      var key = head.split(';')[0].toUpperCase();
+      if (/ENCODING=QUOTED-PRINTABLE/i.test(head) || /=\?UTF-8\?/i.test(val)) {
+        if (/=\?UTF-8\?[BQ]\?/i.test(val)) {
+          var m = /=\?UTF-8\?([BQ])\?([^?]*)\?=/i.exec(val);
+          if (m) {
+            try {
+              val = m[1].toUpperCase() === 'B'
+                ? decodeURIComponent(escape(atob(m[2])))
+                : qpDecode(m[2].replace(/_/g, ' '));
+            } catch (e) { }
+          }
+        } else val = qpDecode(val);
+      }
+      if (key === 'FN') cur.fn = cur.fn || val.trim();
+      else if (key === 'N' && !cur.n) {
+        var parts = val.split(';');
+        cur.n = [parts[1] || '', parts[0] || ''].join(' ').trim();
+      } else if (key === 'TEL') cur.tels.push(val.trim());
+    });
+    var pairs = [];
+    cards.forEach(function (c) {
+      var name = String(c.fn || c.n || '').trim();
+      c.tels.forEach(function (t) { pairs.push({ name: name, phone: String(t || '').trim() }); });
+    });
+    return pairs;
+  }
+
   /* ---------- contacts ---------- */
   function supported() {
     return ('contacts' in navigator) && ('ContactsManager' in window) && typeof navigator.contacts.select === 'function';
   }
   function unsupportedSheet() {
     A.openSheet('<div class="sheet-h">اختيار من جهات الاتصال</div>' +
-      '<div class="small" style="line-height:1.7">المتصفح اللي فاتح بيه مش بيدعم اختيار جهات الاتصال مباشرة. عندك بديلين في نفس الشاشة:</div>' +
+      '<div class="small" style="line-height:1.7">المتصفح ده مش بيدعم الاختيار المباشر.</div>' +
       '<div class="pv-list" style="margin-top:12px">' +
-      '<div class="pv-row"><span class="pv-n">1) استيراد من Excel</span></div>' +
-      '<div class="pv-row"><span class="pv-n">2) إضافة عميل واحد بإيدك</span></div>' +
+      '<div class="pv-row"><span class="pv-n">صدّر جهات الاتصال من التليفون كملف .vcf، وبعدها اضغط «ملف جهات الاتصال»</span></div>' +
       '</div>' +
-      '<div class="tiny muted" style="margin:10px 0 4px">الاختيار المباشر بيشتغل على كروم في الأندرويد. لو فاتح من سفاري أو من داخل واتساب، افتح اللينك في كروم.</div>' +
+      '<div class="sheet-actions"><button class="btn ghost" data-cancel>تمام</button></div>');
+    var cn = document.querySelector('#sheetWrap [data-cancel]');
+    if (cn) cn.onclick = A.closeSheet;
+  }
+  function contactPairs(list) {
+    var pairs = [];
+    (list || []).forEach(function (c) {
+      if (!c) return;
+      var nm = c.name;
+      nm = Array.isArray(nm) ? String(nm[0] || '') : String(nm || '');
+      var tels = c.tel;
+      if (!Array.isArray(tels)) tels = tels ? [tels] : [];
+      tels.forEach(function (t) {
+        var ph = String(t == null ? '' : t).trim();
+        if (ph) pairs.push({ name: nm.trim(), phone: ph });
+      });
+    });
+    return pairs;
+  }
+  function nothingSheet(msg, source) {
+    A.openSheet('<div class="sheet-h">استيراد عملاء — ' + B.esc(source) + '</div>' +
+      '<div class="small" style="line-height:1.7">' + B.esc(msg) + '</div>' +
+      '<div class="tiny muted" style="margin:12px 0 4px">البديل: «ملف جهات الاتصال».</div>' +
       '<div class="sheet-actions"><button class="btn ghost" data-cancel>تمام</button></div>');
     var cn = document.querySelector('#sheetWrap [data-cancel]');
     if (cn) cn.onclick = A.closeSheet;
   }
   function fromContacts() {
     if (!supported()) { unsupportedSheet(); return; }
-    navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (list) {
-      if (!list || !list.length) return;
-      var pairs = list.map(function (c) {
-        return {
-          name: (c.name && c.name[0]) || '',
-          phone: (c.tel && c.tel[0]) || ''
-        };
-      });
-      showPreview(prepare(pairs), 'جهات الاتصال');
+    var p;
+    try { p = navigator.contacts.select(['name', 'tel'], { multiple: true }); }
+    catch (e) { nothingSheet('المتصفح رفض فتح جهات الاتصال.', 'جهات الاتصال'); return; }
+    Promise.resolve(p).then(function (list) {
+      var pairs = contactPairs(list);
+      if (!pairs.length) { nothingSheet('مختارتش أي رقم من الشاشة اللي فتحت.', 'جهات الاتصال'); return; }
+      var res = prepare(pairs);
+      if (!res.add.length) {
+        nothingSheet(res.dup ? ('كل الأرقام اللي اخترتها موجودة عندك قبل كده (' + res.dup + ' رقم).')
+          : 'الأرقام اللي اخترتها مش بصيغة تليفون صحيحة.', 'جهات الاتصال');
+        return;
+      }
+      showPreview(res, 'جهات الاتصال');
     }).catch(function (e) {
-      if (e && e.name === 'AbortError') return;
-      A.toast('مقدرتش أفتح جهات الاتصال');
+      var n = (e && e.name) || '';
+      if (n === 'AbortError') return;
+      if (n === 'NotAllowedError' || n === 'SecurityError') { nothingSheet('المتصفح رفض الإذن بقراءة جهات الاتصال.', 'جهات الاتصال'); return; }
+      if (n === 'TypeError') { unsupportedSheet(); return; }
+      nothingSheet('حصلت مشكلة وانا بقرا جهات الاتصال.', 'جهات الاتصال');
     });
   }
 
-  window.BeboImport = { fromFile: fromFile, fromContacts: fromContacts, _csv: parseCsv, _pairs: rowsToPairs, _prepare: prepare };
+  window.BeboImport = { fromFile: fromFile, fromContacts: fromContacts, _csv: parseCsv, _pairs: rowsToPairs, _prepare: prepare, _vcf: parseVcf, _contactPairs: contactPairs };
 })();
