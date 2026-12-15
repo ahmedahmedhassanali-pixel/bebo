@@ -380,13 +380,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div></div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">العميل</span><button class="ic-add" id="addCustMini" aria-label="إضافة عميل">+</button></div></div>' +
+      '<div class="card-h"><div class="h-l"><span class="t">العميل</span><button class="ic-add cust-add" id="addCustMini" aria-label="إضافة عميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.3"/><path d="M4 19.4c0-3 2.5-5 5.5-5 1.4 0 2.6.4 3.6 1.2"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg></button></div></div>' +
       '<select class="inp" id="fCust">' + custOpts + '</select>' +
       ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone ? showPhone(d.cPhone) : '', d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
       '</div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span><button class="ic-add" id="addLineMini" aria-label="إضافة صنف">+</button></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
+      '<div class="card-h"><div class="h-l"><span class="t">الأصناف</span></div><span class="tiny muted">' + d.lines.length + '</span></div>' +
       '<div id="lines">' + d.lines.map(lineHtml).join('') + '</div>' +
       '<button class="btn ghost wide" id="addLine">+ زوّد صنف</button>' +
       '</div>' +

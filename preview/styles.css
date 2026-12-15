@@ -53,6 +53,8 @@ button{font-family:inherit}
 .card-h .h-l{display:flex;align-items:center;gap:8px;min-width:0}
 .ic-add{width:26px;height:26px;flex:0 0 auto;border-radius:50%;border:0;background:var(--green-lt);color:var(--green-dk);font-size:19px;font-weight:700;line-height:1;display:grid;place-items:center;padding:0 0 2px;cursor:pointer;font-family:inherit}
 .ic-add:active{transform:scale(.94)}
+.ic-add.cust-add{width:33px;height:29px;border-radius:10px}
+.ic-add.cust-add svg{width:19px;height:19px}
 .two{display:flex;gap:10px}
 .two>*{flex:1 1 0;min-width:0}
 .between{display:flex;align-items:center;justify-content:space-between;gap:10px}
