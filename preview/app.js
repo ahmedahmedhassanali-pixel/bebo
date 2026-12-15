@@ -77,6 +77,7 @@
   function findInv(id) { return S.invoices.filter(function (x) { return x.id === id; })[0]; }
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
+var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كرتونة', 'برميل', 'صفيحة', 'لتر', 'متر'];
   var SHOW_PAID_BADGE = true; /* شارة «مدفوعة» الخضرا — خليها false تشيلها من كل الأبلكشن */
   function invTotals(inv) {
     var sub = 0;
@@ -221,7 +222,7 @@
   /* ---------- router ---------- */
   var route = { name: 'invoices', id: '' };
   function parseHash() {
-    var h = (location.hash || '#/invoices').replace(/^#\/?/, '');
+    var h = (location.hash || '#/new').replace(/^#\/?/, '');
     var p = h.split('/').filter(Boolean);
     return { name: p[0] || 'invoices', id: p[1] || '' };
   }
@@ -288,15 +289,20 @@
     });
     if (!l.itemId) opts = '<option value="" selected>— اختر الصنف —</option>' + opts;
     var tot = r2(r2(l.qty) * r2(l.price));
+    var uOpts = '<option value=""' + (!l.unit ? ' selected' : '') + '>وحدة</option>';
+    UNITS.forEach(function (u) { uOpts += '<option value="' + esc(u) + '"' + (l.unit === u ? ' selected' : '') + '>' + esc(u) + '</option>'; });
+    if (l.unit && UNITS.indexOf(l.unit) < 0) uOpts += '<option value="' + esc(l.unit) + '" selected>' + esc(l.unit) + '</option>';
     return '<div class="line" data-line="' + i + '">' +
       '<div class="line-row">' +
       '<select class="inp item-sel" data-item="' + i + '" aria-label="الصنف">' + opts + '</select>' +
-      '<label class="cell"><span>الكمية</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الكمية" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
+      '</div>' +
+      '<div class="line-3">' +
+      '<label class="cell"><span>الوحدة</span><select class="inp unit-in" data-unit="' + i + '" aria-label="الوحدة">' + uOpts + '</select></label>' +
+      '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
       '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" data-price="' + i + '" value="' + esc(l.price) + '"></label>' +
       '</div>' +
       (!l.itemId && !S.items.length ? '<div class="tiny muted" style="margin:6px 2px">لسه مفيش أصناف — زوّد أصنافك من «المدخلات» الأول.</div>' : '') +
       '<div class="line-foot">' +
-      '<span class="line-unit tiny muted">' + (l.unit ? 'الوحدة: ' + esc(l.unit) : '') + '</span>' +
       '<span class="line-sum"><span class="tiny muted">الإجمالي</span><b class="num" data-lt="' + i + '">' + fmt(tot) + '</b></span>' +
       '<button class="icon-x sm" data-rm="' + i + '" aria-label="مسح">&times;</button>' +
       '</div>' +
@@ -812,6 +818,8 @@
     view.addEventListener('change', function (e) {
       if (route.name !== 'new' && route.name !== 'edit') return;
       if (e.target && e.target.id === 'fVat') { if (draft) { draft.vat = !!e.target.checked; saveDraft(); syncTotals(); } return; }
+      var usel = e.target.closest('[data-unit]');
+      if (usel && draft) { var ul = draft.lines[+usel.getAttribute('data-unit')]; if (ul) { ul.unit = usel.value; saveDraft(); } return; }
       var sel = e.target.closest('[data-item]'); if (!sel || !draft) return;
       var i = +sel.getAttribute('data-item'), val = sel.value;
       var l = draft.lines[i]; if (!l) return;
@@ -855,7 +863,7 @@
 
   /* ---------- init ---------- */
   if (!SHOW_PAID_BADGE) document.documentElement.classList.add('no-paid-badge');
-  if (!location.hash) location.replace('#/invoices');
+  if (!location.hash) location.replace('#/new');
   document.addEventListener('DOMContentLoaded', function () {
     installDelegation(); render();
     window.addEventListener('beforeunload', function () { if (draft) saveDraft(); });
