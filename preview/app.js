@@ -78,6 +78,8 @@
 
   var VAT_RATE = 0.14; /* نسبة ضريبة القيمة المضافة — مكان واحد بس */
 var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كرتونة', 'برميل', 'صفيحة', 'لتر', 'متر'];
+  /* الوزن الافتراضي المرتبط بالوحدة (كجم) — الوزن يفضل قابل للتعديل بعد كده */
+  var UNIT_WEIGHT = { 'شيكارة': 10, 'كيلو': 1, 'كجم': 1 };
   var SHOW_PAID_BADGE = true; /* شارة «مدفوعة» الخضرا — خليها false تشيلها من كل الأبلكشن */
   function invTotals(inv) {
     var sub = 0;
@@ -380,7 +382,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div></div>' +
 
       '<div class="card">' +
-      '<div class="card-h"><div class="h-l"><span class="t">العميل</span><button class="ic-add cust-add" id="addCustMini" aria-label="إضافة عميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.3"/><path d="M4 19.4c0-3 2.5-5 5.5-5 1.4 0 2.6.4 3.6 1.2"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg></button></div></div>' +
+      '<div class="card-h"><div class="h-l"><span class="t">العميل</span></div><button class="ic-add cust-add" id="addCustMini" aria-label="إضافة عميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.3"/><path d="M4 19.4c0-3 2.5-5 5.5-5 1.4 0 2.6.4 3.6 1.2"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg></button></div>' +
       '<select class="inp" id="fCust">' + custOpts + '</select>' +
       ((d.cPhone || d.cArea) ? '<div class="cust-line tiny muted">' + [d.cPhone ? showPhone(d.cPhone) : '', d.cArea].filter(Boolean).map(esc).join(' · ') + '</div>' : '') +
       '</div>' +
@@ -875,7 +877,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!invSheetOpen || !draft) return;
       if (e.target && e.target.id === 'fVat') { if (draft) { draft.vat = !!e.target.checked; saveDraft(); syncTotals(); } return; }
       var usel = e.target.closest('[data-unit]');
-      if (usel && draft) { var ul = draft.lines[+usel.getAttribute('data-unit')]; if (ul) { ul.unit = usel.value; saveDraft(); } return; }
+      if (usel && draft) {
+        var ul = draft.lines[+usel.getAttribute('data-unit')];
+        if (ul) {
+          ul.unit = usel.value;
+          var uw = UNIT_WEIGHT[ul.unit];
+          if (uw != null) { ul.qty = uw; saveDraft(); redrawForm(); return; }
+          saveDraft();
+        }
+        return;
+      }
       var sel = e.target.closest('[data-item]'); if (!sel || !draft) return;
       var i = +sel.getAttribute('data-item'), val = sel.value;
       var l = draft.lines[i]; if (!l) return;
@@ -883,7 +894,11 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       else {
         var it = findItem(val);
         l.itemId = val;
-        if (it) { l.name = it.name; l.unit = it.unit || ''; if (!l.price) l.price = it.sale || ''; }
+        if (it) {
+          l.name = it.name; l.unit = it.unit || '';
+          if (!l.price) l.price = it.sale || '';
+          var iw = UNIT_WEIGHT[l.unit]; if (iw != null) l.qty = iw;
+        }
       }
       saveDraft(); redrawForm();
     }, true);
