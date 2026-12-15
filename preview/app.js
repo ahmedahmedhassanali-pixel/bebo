@@ -375,12 +375,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     });
     var paidVal = (d.paid === '' || d.paid == null) ? '' : d.paid;
     return '' +
-      '<div class="card meta-bar' + (S.settings.hideMeta ? ' hidden' : '') + '" id="metaBar">' +
-      '<button class="meta-toggle" id="metaToggle" aria-label="إظهار/إخفاء التاريخ ورقم الفاتورة">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (S.settings.hideMeta ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6') + '"/></svg></button>' +
-      '<label class="mf"><span>التاريخ</span><input class="inp" id="fDate" type="date" value="' + esc(d.date) + '"></label>' +
-      '<label class="mf no"><span>رقم</span><input class="inp num" id="fNo" type="number" inputmode="numeric" value="' + esc(d.no) + '"></label>' +
-      '</div>' +
+
 
       '<div class="card">' +
       '<div class="card-h"><div class="h-l"><span class="t">العميل</span></div><button class="ic-add cust-add" id="addCustMini" aria-label="إضافة عميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.3"/><path d="M4 19.4c0-3 2.5-5 5.5-5 1.4 0 2.6.4 3.6 1.2"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg></button></div>' +
@@ -445,13 +440,13 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function wireNew() {
     var d = draft;
 
-    $('#metaToggle').addEventListener('click', function () {
+    var mto = $('#metaToggle');
+    if (mto) mto.addEventListener('click', function () {
       S.settings.hideMeta = !S.settings.hideMeta; save();
       var bar = $('#metaBar'); if (bar) bar.classList.toggle('hidden', !!S.settings.hideMeta);
-      var sv = this.querySelector('path'); if (sv) sv.setAttribute('d', S.settings.hideMeta ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6');
     });
-    $('#fDate').addEventListener('change', function () { d.date = this.value || todayStr(); saveDraft(); });
-    $('#fNo').addEventListener('input', function () { d.no = this.value; saveDraft(); });
+    var fde = $('#fDate'); if (fde) fde.addEventListener('change', function () { d.date = this.value || todayStr(); saveDraft(); });
+    var fno = $('#fNo'); if (fno) fno.addEventListener('input', function () { d.no = this.value; saveDraft(); });
 
     $('#fCust').addEventListener('change', function () {
       var c = findCust(this.value);
