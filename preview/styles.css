@@ -124,6 +124,16 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 .line-sum b{display:block;font-size:16px;color:var(--green-dk)}
 .line-unit{margin-top:6px}
 .line input[data-name]{margin-top:8px}
+.meta-bar{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:10px}
+.meta-bar .mf{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;margin:0}
+.meta-bar .mf.no{flex:0 0 92px}
+.meta-bar .mf>span{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.meta-bar .mf .inp{height:34px;padding:3px 8px;font-size:13.5px;border-radius:10px;background:#fff}
+.meta-bar .mf.no .inp{text-align:center}
+.meta-bar.hidden .mf{display:none}
+.meta-bar.hidden{padding:4px 8px}
+.meta-toggle{width:26px;height:26px;flex:0 0 auto;border:0;border-radius:9px;background:var(--green-lt);color:var(--green-dk);display:grid;place-items:center;cursor:pointer;font-family:inherit;padding:0}
+.meta-toggle svg{width:15px;height:15px}
 .line-row{display:block}
 .line-row .item-sel{width:100%;padding:10px 10px;font-size:15px;text-overflow:ellipsis;height:46px}
 .line-row .inp{height:46px}
