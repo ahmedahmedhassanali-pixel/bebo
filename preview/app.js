@@ -226,7 +226,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var p = h.split('/').filter(Boolean);
     return { name: p[0] || 'invoices', id: p[1] || '' };
   }
-  var TITLES = { invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'المدخلات', more: 'المزيد' };
+  var TITLES = { invoices: 'الفواتير', new: 'فاتورة جديدة', edit: 'تعديل فاتورة', invoice: 'فاتورة', data: 'المخزون', more: 'المزيد' };
 
   function render() {
     route = parseHash();
@@ -341,7 +341,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<label class="cell"><span>الوزن</span><input class="inp num qty-in" type="number" inputmode="decimal" min="0" step="any" aria-label="الوزن" data-qty="' + i + '" value="' + esc(l.qty) + '"></label>' +
       '<label class="cell"><span>السعر</span><input class="inp num price-in" type="number" inputmode="decimal" min="0" step="any" aria-label="السعر" data-price="' + i + '" value="' + esc(l.price) + '"></label>' +
       '</div>' +
-      (!l.itemId && !S.items.length ? '<div class="tiny muted" style="margin:6px 2px">لسه مفيش أصناف — زوّد أصنافك من «المدخلات» الأول.</div>' : '') +
+      (!l.itemId && !S.items.length ? '<div class="tiny muted" style="margin:6px 2px">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>' : '') +
       '<div class="line-foot">' +
       '<span class="line-sum"><span class="tiny muted">الإجمالي</span><b class="num" data-lt="' + i + '">' + fmt(tot) + '</b></span>' +
       '<button class="icon-x sm" data-rm="' + i + '" aria-label="مسح">&times;</button>' +
