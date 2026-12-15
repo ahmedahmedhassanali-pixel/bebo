@@ -161,13 +161,15 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var w = $('#sheetWrap');
     return !!(w && !w.hidden && w.classList.contains('open'));
   }
-  function openSheet(html) {
+  function openSheet(html, noClose) {
     var tst = $('#toast');
     if (tst) { tst.classList.remove('show'); tst.hidden = true; }
     var w = $('#sheetWrap');
     w.hidden = false;
-    w.innerHTML = '<div class="sheet-bg"></div><div class="sheet">' + html + '</div>';
+    var xr = noClose ? '' : '<div class="sheet-xrow"><button class="sheet-x" id="sheetX" aria-label="قفل">&times;</button></div>';
+    w.innerHTML = '<div class="sheet-bg"></div><div class="sheet">' + xr + html + '</div>';
     w.querySelector('.sheet-bg').addEventListener('click', function () { closeSheet(); });
+    var sx = w.querySelector('#sheetX'); if (sx) sx.addEventListener('click', function () { closeSheet(); });
     requestAnimationFrame(function () { w.classList.add('open'); });
     if (!sheetPushed) { try { history.pushState({ beboSheet: 1 }, ''); sheetPushed = true; } catch (e) { } }
     return w;
@@ -268,7 +270,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<span class="inv-sheet-acts">' +
       (draft.id ? '<button class="inv-del" id="delInvTop" aria-label="حذف الفاتورة">&times;</button>' : '') +
       '<button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></span></div>' +
-      '<div id="invSheetBody">' + newView() + '</div>');
+      '<div id="invSheetBody">' + newView() + '</div>', true);
     var sh = w.querySelector('.sheet'); if (sh) sh.classList.add('sheet-full');
     invSheetOpen = true;
     wireNew();
@@ -352,7 +354,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     if (l.unit && UNITS.indexOf(l.unit) < 0) uOpts += '<option value="' + esc(l.unit) + '" selected>' + esc(l.unit) + '</option>';
     return '<div class="line" data-line="' + i + '">' +
       '<div class="line-row">' +
-      '<select class="inp item-sel" data-item="' + i + '" aria-label="الصنف">' + opts + '</select>' +
+      '<button class="inp item-sel item-pick" data-pick="' + i + '" aria-label="الصنف">' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</button>' +
       '</div>' +
       '<div class="line-3">' +
       '<label class="cell"><span>الوحدة</span><select class="inp unit-in" data-unit="' + i + '" aria-label="الوحدة">' + uOpts + '</select></label>' +
@@ -683,6 +685,30 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     $('[data-cancel]').onclick = closeSheet;
   }
 
+  function itemPickerSheet(idx) {
+    var l = draft && draft.lines[idx]; if (!l) return;
+    var items = S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+    var body = items.length
+      ? '<div class="pick-list">' + items.map(function (x) {
+        return '<button class="pick-row" data-pick-id="' + esc(x.id) + '"><span class="pr-n">' + esc(x.name) + '</span>' +
+          '<span class="pr-p num">' + fmt(x.sale) + ' <em>ج.م</em></span></button>';
+      }).join('') + '</div>'
+      : '<div class="empty-s" style="color:#1B3A5A">لسه مفيش أصناف — زوّد أصنافك من «المخزون» الأول.</div>';
+    openSheet('<div class="sheet-h">اختر الصنف</div>' + body);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pick-id]'), function (b) {
+      b.onclick = function () {
+        var it = findItem(b.getAttribute('data-pick-id'));
+        if (it) {
+          l.itemId = it.id; l.name = it.name; l.unit = it.unit || '';
+          if (!l.price) l.price = it.sale || '';
+          var w = UNIT_WEIGHT[l.unit]; if (w != null) l.qty = w;
+          saveDraft();
+        }
+        openInvoiceSheet('', true);
+      };
+    });
+  }
+
   function customerSheet(id, pickAfter) {
     var c = id ? findCust(id) : { id: '', name: '', phone: '', area: '', note: '' };
     if (!c) return;
@@ -919,6 +945,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     view.addEventListener('click', function (e) {
       if (!invSheetOpen || !draft) return;
+      var pk = e.target.closest('[data-pick]');
+      if (pk) { itemPickerSheet(+pk.getAttribute('data-pick')); return; }
       var rm = e.target.closest('[data-rm]'); if (!rm) return;
       var i = +rm.getAttribute('data-rm');
       if (draft.lines.length <= 1) draft.lines[0] = { itemId: '', name: '', unit: '', qty: 1, price: '' };
