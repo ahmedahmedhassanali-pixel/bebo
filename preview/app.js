@@ -371,7 +371,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var d = draft, t = draftTotals(d);
     var custOpts = '<option value="">— اختر العميل —</option>';
     S.customers.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }).forEach(function (c) {
-      custOpts += '<option value="' + esc(c.id) + '"' + (d.customerId === c.id ? ' selected' : '') + '>' + esc(c.name) + (c.area ? ' — ' + esc(c.area) : '') + '</option>';
+      custOpts += '<option value="' + esc(c.id) + '"' + (d.customerId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
     });
     var paidVal = (d.paid === '' || d.paid == null) ? '' : d.paid;
     return '' +
