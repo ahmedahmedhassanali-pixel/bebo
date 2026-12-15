@@ -198,6 +198,11 @@ select.inp{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.
 #sheetWrap.open .sheet{transform:translateY(0)}
 .sheet-h{font-size:18px;font-weight:700;margin-bottom:14px;line-height:1.5}
 .sheet.sheet-full{max-height:94vh;padding-top:12px;background:#EEF2F6}
+.inv-sheet-acts{display:flex;align-items:center;gap:7px}
+.inv-del{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:11px;background:var(--red-bg);color:var(--red);font-size:20px;line-height:1;cursor:pointer;font-family:inherit;padding:0 0 3px}
+.dh-end{display:flex;align-items:center;gap:8px}
+.dh-edit{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:11px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;font-family:inherit}
+.dh-edit svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .inv-close{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:11px;background:#E1E9F1;color:var(--green-dk);font-size:20px;line-height:1;cursor:pointer;font-family:inherit;padding:0 0 3px}
 .inv-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .inv-sheet-h .sheet-h{margin:0}

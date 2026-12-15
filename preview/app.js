@@ -212,7 +212,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       id: inv.id, no: inv.no, date: inv.date, customerId: inv.customerId || '', cName: inv.cName || '',
       cPhone: inv.cPhone || '', cArea: inv.cArea || '',
       vat: !!inv.vat,
-      lines: (inv.lines || []).map(function (l) { return { itemId: '', name: l.name, unit: l.unit, qty: l.qty, price: l.price }; }),
+      lines: (inv.lines || []).map(function (l) { var it = S.items.filter(function (x) { return x.name === l.name; })[0]; return { itemId: it ? it.id : '', name: l.name, unit: l.unit, qty: l.qty, price: l.price }; }),
       discount: inv.discount || '', shipping: inv.shipping || '', paid: inv.paid, note: inv.note || ''
     };
     saveDraft(); return draft;
@@ -262,12 +262,16 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       if (!draft) { toast('مش لاقي الفاتورة'); return; }
     } else if (!keep) { ensureDraft(); }
     if (!draft) ensureDraft();
-    var w = openSheet('<div class="inv-sheet-h"><span class="sheet-h">' + (draft.id ? 'تعديل فاتورة' : 'فاتورة جديدة') + '</span><button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></div>' +
+    var w = openSheet('<div class="inv-sheet-h"><span class="sheet-h">' + (draft.id ? 'تعديل فاتورة رقم ' + esc(String(draft.no)) : 'فاتورة جديدة') + '</span>' +
+      '<span class="inv-sheet-acts">' +
+      (draft.id ? '<button class="inv-del" id="delInvTop" aria-label="حذف الفاتورة">&times;</button>' : '') +
+      '<button class="inv-close" id="closeInvSheet" aria-label="قفل">&times;</button></span></div>' +
       '<div id="invSheetBody">' + newView() + '</div>');
     var sh = w.querySelector('.sheet'); if (sh) sh.classList.add('sheet-full');
     invSheetOpen = true;
     wireNew();
     var cx = $('#closeInvSheet'); if (cx) cx.onclick = function () { closeInvoiceSheet(); };
+    var dt = $('#delInvTop'); if (dt) dt.onclick = function () { confirmDeleteInvoice(); };
     var fb = $('#fabNew'); if (fb) fb.classList.remove('show');
   }
   function refreshInvoiceSheet() {
@@ -282,6 +286,18 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
   function redrawForm() { if (!refreshInvoiceSheet()) render(); }
   function reopenInvoiceSheet() { openInvoiceSheet('', true); }
   function closeInvoiceSheet() { invSheetOpen = false; closeSheet(); render(); }
+  function confirmDeleteInvoice() {
+    if (!draft || !draft.id) return;
+    var id = draft.id, no = draft.no;
+    confirmSheet('تحذف الفاتورة رقم ' + no + '؟ مش هينفع ترجع تاني.', function () {
+      S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
+      save(); clearDraft(); toast('اتحذفت');
+      invSheetOpen = false;
+      try { history.replaceState(null, '', '#/invoices'); } catch (e) { }
+      route = { name: 'invoices', id: '' };
+      renderBase();
+    }, function () { reopenInvoiceSheet(); });
+  }
   function setTabs() {
     var map = { invoices: 'invoices', invoice: 'invoices', data: 'data', more: 'more' };
     $$('.tab').forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-r') === map[route.name]); });
@@ -313,7 +329,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '</div>' +
       '<div class="search"><input class="inp" id="q" placeholder="دوّر برقم الفاتورة أو اسم العميل" value="' + esc(ui.search) + '"></div>' +
       (invs.length === 0
-        ? '<div class="empty"><div class="empty-ic">' + ic('receipt', 52) + '</div><div class="empty-t">لسه مفيش فواتير</div><div class="empty-s">ابدأ أول فاتورة لبيبو</div><a class="btn wide" href="#/new">فاتورة جديدة</a></div>'
+        ? '<div class="empty"><div class="empty-ic">' + ic('receipt', 52) + '</div><div class="empty-t">لسه مفيش فواتير</div><div class="empty-s">ابدأ أول فاتورة لبيبو</div></div>'
         : (list.length === 0 ? '<div class="empty"><div class="empty-t">مفيش نتايج للبحث</div></div>' : '<div class="card list">' + rows + '</div>'));
   }
   function wireInvoices() {
@@ -327,7 +343,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     S.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); }).forEach(function (x) {
       opts += '<option value="' + esc(x.id) + '"' + (l.itemId === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     });
-    if (!l.itemId) opts = '<option value="" selected>— اختر الصنف —</option>' + opts;
+    if (!l.itemId) opts = '<option value="" selected>' + (l.name ? esc(l.name) : '— اختر الصنف —') + '</option>' + opts;
     var tot = r2(r2(l.qty) * r2(l.price));
     var uOpts = '<option value=""' + (!l.unit ? ' selected' : '') + '>وحدة</option>';
     UNITS.forEach(function (u) { uOpts += '<option value="' + esc(u) + '"' + (l.unit === u ? ' selected' : '') + '>' + esc(u) + '</option>'; });
@@ -400,7 +416,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<button class="btn wide" id="saveBtn">حفظ الفاتورة</button>' +
       '<button class="btn ghost wide" id="savePdfBtn">حفظ واعمل PDF</button>' +
       '<button class="btn link" id="clearBtn">مسح الفاتورة والبدء من جديد</button>' +
-      (d.id ? '<button class="btn link danger wide" id="delInvBtn">حذف الفاتورة</button>' : '') +
       '</div>';
   }
 
@@ -448,15 +463,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
     $('#saveBtn').addEventListener('click', function () { saveInvoice(false); });
     $('#savePdfBtn').addEventListener('click', function () { saveInvoice(true); });
-    var dl = $('#delInvBtn');
-    if (dl) dl.addEventListener('click', function () {
-      var id = draft.id;
-      confirmSheet('تحذف الفاتورة رقم ' + draft.no + '؟', function () {
-        S.invoices = S.invoices.filter(function (x) { return x.id !== id; });
-        save(); clearDraft(); toast('اتحذفت');
-        invSheetOpen = false; location.replace('#/invoices'); render();
-      }, function () { reopenInvoiceSheet(); });
-    });
     $('#clearBtn').addEventListener('click', function () {
       confirmSheet('تمسح الفاتورة اللي بتكتبها وتبدأ من جديد؟', function () { clearDraft(); toast('مسحناها'); openInvoiceSheet(''); }, function () { reopenInvoiceSheet(); });
     });
@@ -540,7 +546,8 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
     var t = invTotals(inv);
     return '' +
       '<div class="inv-doc">' +
-      '<div class="doc-head"><div><div class="doc-t">فاتورة رقم ' + inv.no + '</div><div class="doc-d">' + dmy(inv.date) + '</div></div>' + statusChip(t) + '</div>' +
+      '<div class="doc-head"><div><div class="doc-t">فاتورة رقم ' + inv.no + '</div><div class="doc-d">' + dmy(inv.date) + '</div></div>' +
+      '<div class="dh-end"><button class="dh-edit" id="editBtn" aria-label="تعديل الفاتورة">' + ic('edit', 18) + '</button>' + statusChip(t) + '</div></div>' +
       '<div class="doc-body">' +
       custBlock(inv, 'doc-cust') +
       '<div class="doc-sec">الأصناف<em>' + (inv.lines || []).length + '</em></div>' +
@@ -551,7 +558,6 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
       '<div class="actions">' +
       '<button class="btn wa wide" id="waBtn">ابعت الفاتورة على واتساب</button>' +
       '<button class="btn ghost wide" id="pdfBtn">تنزيل PDF</button>' +
-      '<a class="btn link" href="#/edit/' + inv.id + '">تعديل الفاتورة</a>' +
       '</div>';
   }
 
@@ -582,6 +588,7 @@ var UNITS = ['شيكارة', 'كيلو', 'كجم', 'علبة', 'جركن', 'كر
 
   function wireInvoice() {
     var id = route.id;
+    var eb = $('#editBtn'); if (eb) eb.onclick = function () { openInvoiceSheet(id); };
     var p = $('#pdfBtn'); if (p) p.onclick = function () { doPdf(id); };
     var w = $('#waBtn'); if (w) w.onclick = function () { doWa(id); };
   }
